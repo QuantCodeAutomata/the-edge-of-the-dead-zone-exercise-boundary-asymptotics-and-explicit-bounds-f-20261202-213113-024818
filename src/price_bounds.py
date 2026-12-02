@@ -326,6 +326,7 @@ def solve_backward(
 def optimize_line_rules(
     K: float, r: float, nu: float, T: float, div: DividendSchedule, S0: float,
     *, n_gauss: int = 64, n_hermite: int = 20, max_std: float = 3.0,
+    maxiter: int | None = None,
 ) -> LineRuleSolution:
     """Choose one line per exercise window to maximise the rule value at S0
     (Theorem 13), a joint optimisation over the 2J line parameters. Any choice
@@ -365,8 +366,9 @@ def optimize_line_rules(
             value = -1e12
         return -(value - 1e3 * penalty)
 
+    maxiter_eff = 400 * len(x0) if maxiter is None else maxiter
     result = minimize(objective, x0, method="Nelder-Mead",
-                       options={"xatol": 1e-4, "fatol": 1e-7, "maxiter": 400 * len(x0), "adaptive": True})
+                       options={"xatol": 1e-4, "fatol": 1e-7, "maxiter": maxiter_eff, "adaptive": True})
     lines = [WindowLine(w, result.x[2 * j], result.x[2 * j + 1]) for j, w in enumerate(windows)]
     return solve_backward(K, r, nu, T, div, S0, lines, n_gauss=n_gauss, n_hermite=n_hermite)
 
