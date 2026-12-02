@@ -1,0 +1,120 @@
+{
+  "base_case": {
+    "K": 100.0,
+    "S0": 100.0,
+    "nu": 20.0,
+    "r": 0.05,
+    "T": 1.0,
+    "dividend": {
+      "date": 0.5,
+      "amount": 2.0
+    },
+    "n_nodes_per_window": 40,
+    "price": 6.872103893435677,
+    "european_price": 6.407643746820978,
+    "paper_price": 6.8721,
+    "paper_european_price": 6.40764,
+    "abs_diff_price_vs_paper": 3.893435676971535e-06,
+    "abs_diff_european_vs_paper": 3.7468209779234485e-06,
+    "dead_zones": [
+      [
+        0.1039474540764046,
+        0.5
+      ]
+    ],
+    "paper_dead_zone": [
+      0.104,
+      0.5
+    ],
+    "n_iter": 200,
+    "residual": 0.0023311849846869848
+  },
+  "convergence_check": {
+    "n_nodes": 40,
+    "price": 6.872103893435677,
+    "n_nodes_2x": 80,
+    "price_2x": 6.872102089209262,
+    "abs_diff": 1.8042264144924047e-06
+  },
+  "pde_cross_check": {
+    "n_time": 2000,
+    "n_space": 4000,
+    "price": 6.871610717563367,
+    "abs_diff_vs_integral_equation": 0.0004931758723092372,
+    "paper_pde_agreement": "3e-6 at the paper's finest resolution (Section 11)"
+  },
+  "cases": [
+    {
+      "label": "S0=80",
+      "S0": 80.0,
+      "D": 2.0,
+      "r": 0.05,
+      "price": 20.61311906214018,
+      "paper_price": 20.61312,
+      "abs_diff": 9.378598200271426e-07
+    },
+    {
+      "label": "S0=90",
+      "S0": 90.0,
+      "D": 2.0,
+      "r": 0.05,
+      "price": 12.754617704180482,
+      "paper_price": 12.75462,
+      "abs_diff": 2.2958195167177564e-06
+    },
+    {
+      "label": "D=0",
+      "S0": 100.0,
+      "D": 0.0,
+      "r": 0.05,
+      "price": 6.043177356872205,
+      "paper_price": 6.04317,
+      "abs_diff": 7.356872204766773e-06
+    },
+    {
+      "label": "base",
+      "S0": 100.0,
+      "D": 2.0,
+      "r": 0.05,
+      "price": 6.872103893435677,
+      "paper_price": 6.8721,
+      "abs_diff": 3.893435676971535e-06
+    },
+    {
+      "label": "D=0.1",
+      "S0": 100.0,
+      "D": 0.1,
+      "r": 0.05,
+      "price": 6.0737928002829245,
+      "paper_price": 6.07377,
+      "abs_diff": 2.28002829247842e-05
+    },
+    {
+      "label": "S0=110",
+      "S0": 110.0,
+      "D": 2.0,
+      "r": 0.05,
+      "price": 3.1540591926264634,
+      "paper_price": 3.15406,
+      "abs_diff": 8.073735364710899e-07
+    },
+    {
+      "label": "D=6",
+      "S0": 100.0,
+      "D": 6.0,
+      "r": 0.05,
+      "price": 8.905840008416797,
+      "paper_price": 8.90584,
+      "abs_diff": 8.416797925292485e-09
+    },
+    {
+      "label": "r=1%",
+      "S0": 100.0,
+      "D": 2.0,
+      "r": 0.01,
+      "price": 8.520530967057741,
+      "paper_price": 8.52053,
+      "abs_diff": 9.670577405529457e-07
+    }
+  ]
+}
