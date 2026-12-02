@@ -94,6 +94,14 @@ def sigma_infty(r: float, nu: float) -> float:
     return nu / np.sqrt(2.0 * r)
 
 
+def variance_inverse(v: np.ndarray | float, r: float, nu: float) -> np.ndarray | float:
+    """Invert v(t) = nu^2 (1 - e^{-2rt}) / (2r) for t (paper Eq. 2), used to move
+    between calendar time and variance time (Sections 7-9)."""
+    v = np.asarray(v, dtype=float)
+    ratio = np.clip(1.0 - 2.0 * r * v / nu ** 2, 1e-15, None)
+    return -np.log(ratio) / (2.0 * r)
+
+
 # ---------------------------------------------------------------------------
 # Discounted strike, running maximum, exercise windows and dead zones
 # (Section 2, Theorem 1 and Corollary 2)
