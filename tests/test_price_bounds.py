@@ -64,7 +64,7 @@ def test_certified_upper_bound_close_to_paper_base_case_and_brackets_reference()
     """Base case upper bound U^L = 6.87474 (paper Table 4); the reference price
     6.87210 must lie inside [L^L, U^L]."""
     sol = optimize_line_rules(100.0, 0.05, 20.0, 1.0, BASE_DIV, 100.0, n_gauss=48, n_hermite=16)
-    upper, _ = certified_upper_bound(sol, 100.0, n_grid=10, n_gauss_challenger=16)
+    upper, _ = certified_upper_bound(sol, 100.0, n_grid=20, n_gauss_challenger=32)
     assert upper == pytest.approx(6.87474, abs=1e-2)
     assert sol.lower_bound <= 6.87210 <= upper
 

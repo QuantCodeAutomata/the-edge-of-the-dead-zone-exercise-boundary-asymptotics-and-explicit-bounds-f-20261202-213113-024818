@@ -323,10 +323,70 @@ def solve_backward(
                              continuations=continuations, lower_bound=lb)
 
 
+def _warm_start_lines(
+    K: float, r: float, nu: float, T: float, div: DividendSchedule,
+    *, n_gauss: int = 64, n_hermite: int = 20, max_std: float = 3.0,
+    maxiter: int = 150, z_grid: np.ndarray | None = None,
+) -> list[WindowLine]:
+    """Backward greedy warm start for ``optimize_line_rules`` (paper Section
+    8): solves each window's 2-parameter line in turn, from the last window
+    to the first, each one optimised against the already-fixed continuation
+    from later windows, evaluated at the window's own discounted strike (a
+    representative level, since the boundary runs just below it). A joint
+    2J-parameter Nelder-Mead started cold (e.g. at every window's discounted
+    strike) does not converge in a practical number of iterations once J
+    exceeds one or two windows; starting the joint polish from this backward
+    solution fixes that without changing what is optimised (Theorem 13 still
+    maximises the rule value at S0 over all 2J parameters)."""
+    windows = exercise_windows(K, r, T, div)
+    J = len(windows)
+    k_T = discounted_strike(T, K, r, div)
+    if z_grid is None:
+        sigma_T = np.sqrt(max(variance(T, r, nu), 1e-6))
+        z_grid = np.linspace(K - 6.0 * sigma_T, K + 6.0 * sigma_T, 801)
+
+    continuation: Callable[[np.ndarray], np.ndarray] = lambda z: np.maximum(k_T - np.asarray(z, dtype=float), 0.0)
+    lines: list[WindowLine] = [None] * J  # type: ignore[list-item]
+    for j in range(J - 1, -1, -1):
+        w = windows[j]
+        k_a = discounted_strike(w.a, K, r, div)
+        k_e = discounted_strike(w.e, K, r, div)
+        std_full = np.sqrt(max(variance(w.e, r, nu) - variance(w.a, r, nu), 1e-12))
+        cont_captured = continuation
+
+        def objective(params, _w=w, _cont=cont_captured, _k_a=k_a, _k_e=k_e, _std=std_full):
+            L_a, L_T = params
+            penalty = max(L_a - _k_a, 0.0) ** 2 + max(L_T - _k_e, 0.0) ** 2
+            penalty += max(abs(L_T - L_a) - max_std * _std, 0.0) ** 2
+            line = WindowLine(_w, L_a, L_T)
+            try:
+                val = float(window_value(_w.a, _k_a, line, K, r, nu, T, div, _cont, n_gauss=n_gauss))
+            except Exception:
+                val = -1e12
+            return -(val - 1e3 * penalty)
+
+        x0 = np.array([k_a - 0.15 * std_full, k_e - 0.15 * std_full])
+        result = minimize(objective, x0, method="Nelder-Mead",
+                           options={"xatol": 1e-4, "fatol": 1e-7, "maxiter": maxiter, "adaptive": True})
+        line = WindowLine(w, result.x[0], result.x[1])
+        lines[j] = line
+        if j > 0:
+            prev_e = windows[j - 1].e
+
+            def vfn(y, _w=w, _line=line, _cont=cont_captured):
+                return window_value(_w.a, y, _line, K, r, nu, T, div, _cont, n_gauss=n_gauss)
+
+            sigma_dz = float(np.sqrt(max(variance(w.a, r, nu) - variance(prev_e, r, nu), 0.0)))
+            vals = _gauss_hermite_mean(vfn, z_grid, sigma_dz, n_hermite)
+            spline_grid, vals_arr = z_grid.copy(), vals.copy()
+            continuation = lambda z, _g=spline_grid, _v=vals_arr: np.interp(z, _g, _v)
+    return lines
+
+
 def optimize_line_rules(
     K: float, r: float, nu: float, T: float, div: DividendSchedule, S0: float,
     *, n_gauss: int = 64, n_hermite: int = 20, max_std: float = 3.0,
-    maxiter: int | None = None,
+    maxiter: int | None = None, warm_start_maxiter: int = 150,
 ) -> LineRuleSolution:
     """Choose one line per exercise window to maximise the rule value at S0
     (Theorem 13), a joint optimisation over the 2J line parameters. Any choice
@@ -334,7 +394,11 @@ def optimize_line_rules(
     only improves how tight it is. Lines are kept feasible (paper Section 8
     safeguards: below the discounted strike, rising by at most ``max_std``
     standard deviations of the window) by a smooth penalty added to the
-    (negated) objective."""
+    (negated) objective. The joint search is started from ``_warm_start_lines``
+    (a cheap backward per-window pass) rather than cold, which a plain
+    2J-dimensional Nelder-Mead needs far more than a practical iteration
+    budget to recover from once J > 1 (verified: a cold start left the J=5
+    quarterly-dividend case at roughly a third of the warm-started value)."""
     windows = exercise_windows(K, r, T, div)
     J = len(windows)
 
@@ -344,11 +408,9 @@ def optimize_line_rules(
         std_full = np.sqrt(max(variance(w.e, r, nu) - variance(w.a, r, nu), 1e-12))
         return k_a, k_e, std_full
 
-    x0 = []
-    for w in windows:
-        k_a, k_e, std_full = strike_and_std(w)
-        x0 += [k_a - 0.15 * std_full, k_e - 0.15 * std_full]
-    x0 = np.array(x0)
+    warm_lines = _warm_start_lines(K, r, nu, T, div, n_gauss=n_gauss, n_hermite=n_hermite,
+                                    max_std=max_std, maxiter=warm_start_maxiter)
+    x0 = np.array([v for line in warm_lines for v in (line.L_a, line.L_T)])
 
     def objective(params: np.ndarray) -> float:
         lines = []
@@ -366,11 +428,49 @@ def optimize_line_rules(
             value = -1e12
         return -(value - 1e3 * penalty)
 
+    maxiter_eff = 150 * len(x0) if maxiter is None else maxiter
+    result = minimize(objective, x0, method="Nelder-Mead",
+                       options={"xatol": 1e-4, "fatol": 1e-7, "maxiter": maxiter_eff, "adaptive": True})
+    best_x = result.x if -result.fun >= -objective(x0) else x0
+    lines = [WindowLine(w, best_x[2 * j], best_x[2 * j + 1]) for j, w in enumerate(windows)]
+    return solve_backward(K, r, nu, T, div, S0, lines, n_gauss=n_gauss, n_hermite=n_hermite)
+
+
+def optimize_last_window_only(
+    K: float, r: float, nu: float, T: float, div: DividendSchedule, S0: float,
+    *, n_gauss: int = 64, n_hermite: int = 20, max_std: float = 3.0,
+    maxiter: int | None = None,
+) -> LineRuleSolution:
+    """The "last only" comparison rule (Section 11): a single straight line on
+    the final exercise window alone, with no exercise permitted in any
+    earlier window or dead zone. Passing ``solve_backward`` a one-element
+    ``lines`` list for the last window reproduces exactly this: S0 is then
+    carried to the last window's start purely by the Gaussian average used
+    between windows, with no exercise windows or payoffs before it."""
+    windows = exercise_windows(K, r, T, div)
+    last = windows[-1]
+    k_a = discounted_strike(last.a, K, r, div)
+    k_e = discounted_strike(last.e, K, r, div)
+    std_full = np.sqrt(max(variance(last.e, r, nu) - variance(last.a, r, nu), 1e-12))
+    x0 = np.array([k_a - 0.15 * std_full, k_e - 0.15 * std_full])
+
+    def objective(params: np.ndarray) -> float:
+        L_a, L_T = params
+        penalty = max(L_a - k_a, 0.0) ** 2 + max(L_T - k_e, 0.0) ** 2
+        penalty += max(abs(L_T - L_a) - max_std * std_full, 0.0) ** 2
+        line = WindowLine(last, L_a, L_T)
+        try:
+            sol = solve_backward(K, r, nu, T, div, S0, [line], n_gauss=n_gauss, n_hermite=n_hermite)
+            value = sol.lower_bound
+        except Exception:
+            value = -1e12
+        return -(value - 1e3 * penalty)
+
     maxiter_eff = 400 * len(x0) if maxiter is None else maxiter
     result = minimize(objective, x0, method="Nelder-Mead",
                        options={"xatol": 1e-4, "fatol": 1e-7, "maxiter": maxiter_eff, "adaptive": True})
-    lines = [WindowLine(w, result.x[2 * j], result.x[2 * j + 1]) for j, w in enumerate(windows)]
-    return solve_backward(K, r, nu, T, div, S0, lines, n_gauss=n_gauss, n_hermite=n_hermite)
+    line = WindowLine(last, result.x[0], result.x[1])
+    return solve_backward(K, r, nu, T, div, S0, [line], n_gauss=n_gauss, n_hermite=n_hermite)
 
 
 def _fresh_window_value(
