@@ -1,0 +1,249 @@
+{
+  "experiment": "exp6_local_volatility_edge_universality",
+  "paper_section": "Section 10, Conjecture 20, Table 2 (page 15)",
+  "contract": {
+    "K": 100.0,
+    "r": 0.05,
+    "d_date": 0.5,
+    "d_amount": 2.0,
+    "T": 1.0
+  },
+  "local_volatility": {
+    "sigma_far": 20.0,
+    "center": 60.0,
+    "width": 8.0,
+    "sigma_minus_values": [
+      10.0,
+      30.0
+    ]
+  },
+  "constant_vol_pde_sanity_check": {
+    "description": "constant-volatility PDE (sigma(S) = 20 everywhere) vs. the independent Volterra-equation boundary, same contract",
+    "rows": [
+      {
+        "tau": 0.01,
+        "pde": 63.01080810921553,
+        "volterra_reference": 62.67131798618083,
+        "abs_diff": 0.3394901230347003
+      },
+      {
+        "tau": 0.001,
+        "pde": 53.500206835984635,
+        "volterra_reference": 53.40756918250937,
+        "abs_diff": 0.09263765347526487
+      },
+      {
+        "tau": 0.0001,
+        "pde": 45.27438011713154,
+        "volterra_reference": 45.17010067616091,
+        "abs_diff": 0.10427944097063602
+      },
+      {
+        "tau": 1e-05,
+        "pde": 38.13763415367242,
+        "volterra_reference": 38.07780358258191,
+        "abs_diff": 0.05983057109051515
+      },
+      {
+        "tau": 1e-06,
+        "pde": 31.263291405977434,
+        "volterra_reference": 31.664018083640755,
+        "abs_diff": 0.4007266776633216
+      }
+    ],
+    "max_abs_diff": 0.4007266776633216,
+    "within_paper_tolerance_0_2": true
+  },
+  "pairs": [
+    {
+      "sigma_minus": 10.0,
+      "nu": 10.0,
+      "same_vol": true,
+      "rows": [
+        {
+          "tau": 0.01,
+          "b_sigma": 64.00002227927385,
+          "b_nu": 83.94741272450759,
+          "difference": -19.947390445233737,
+          "paper_difference": -20.21
+        },
+        {
+          "tau": 0.001,
+          "b_sigma": 57.0001208986819,
+          "b_nu": 79.14081490028452,
+          "difference": -22.140694001602625,
+          "paper_difference": -22.2
+        },
+        {
+          "tau": 0.0001,
+          "b_sigma": 52.18790642075362,
+          "b_nu": 74.89995426827407,
+          "difference": -22.712047847520452,
+          "paper_difference": -22.97
+        },
+        {
+          "tau": 1e-05,
+          "b_sigma": 48.194980054067884,
+          "b_nu": 71.25848950102572,
+          "difference": -23.063509446957838,
+          "paper_difference": -23.31
+        },
+        {
+          "tau": 1e-06,
+          "b_sigma": 44.47496646224943,
+          "b_nu": 68.03316058994396,
+          "difference": -23.558194127694534,
+          "paper_difference": -23.5
+        }
+      ],
+      "change_last_two_decades": 0.8461462801740822,
+      "change_last_one_decade": 0.4946846807366967
+    },
+    {
+      "sigma_minus": 10.0,
+      "nu": 20.0,
+      "same_vol": false,
+      "rows": [
+        {
+          "tau": 0.01,
+          "b_sigma": 64.00002227927385,
+          "b_nu": 62.67131798618083,
+          "difference": 1.3287042930930184,
+          "paper_difference": 1.08
+        },
+        {
+          "tau": 0.001,
+          "b_sigma": 57.0001208986819,
+          "b_nu": 53.40756918250937,
+          "difference": 3.5925517161725296,
+          "paper_difference": 3.53
+        },
+        {
+          "tau": 0.0001,
+          "b_sigma": 52.18790642075362,
+          "b_nu": 45.17010067616091,
+          "difference": 7.017805744592714,
+          "paper_difference": 6.72
+        },
+        {
+          "tau": 1e-05,
+          "b_sigma": 48.194980054067884,
+          "b_nu": 38.07780358258191,
+          "difference": 10.117176471485976,
+          "paper_difference": 9.86
+        },
+        {
+          "tau": 1e-06,
+          "b_sigma": 44.47496646224943,
+          "b_nu": 31.664018083640755,
+          "difference": 12.810948378608671,
+          "paper_difference": 12.89
+        }
+      ],
+      "change_last_two_decades": 5.7931426340159575,
+      "change_last_one_decade": 2.693771907122695
+    },
+    {
+      "sigma_minus": 30.0,
+      "nu": 30.0,
+      "same_vol": true,
+      "rows": [
+        {
+          "tau": 0.01,
+          "b_sigma": 61.37515072693083,
+          "b_nu": 39.44367260473915,
+          "difference": 21.931478122191685,
+          "paper_difference": 21.85
+        },
+        {
+          "tau": 0.001,
+          "b_sigma": 48.54716528563222,
+          "b_nu": 25.79768560119288,
+          "difference": 22.749479684439336,
+          "paper_difference": 22.66
+        },
+        {
+          "tau": 0.0001,
+          "b_sigma": 36.5247729319891,
+          "b_nu": 19.481611026889937,
+          "difference": 17.04316190509916,
+          "paper_difference": 22.77
+        },
+        {
+          "tau": 1e-05,
+          "b_sigma": 25.837934919712666,
+          "b_nu": 19.481611026889937,
+          "difference": 6.356323892822729,
+          "paper_difference": 22.88
+        },
+        {
+          "tau": 1e-06,
+          "b_sigma": 15.678670736281502,
+          "b_nu": 19.481611026889937,
+          "difference": -3.8029402906084346,
+          "paper_difference": 22.93
+        }
+      ],
+      "change_last_two_decades": 20.846102195707594,
+      "change_last_one_decade": 10.159264183431164
+    },
+    {
+      "sigma_minus": 30.0,
+      "nu": 20.0,
+      "same_vol": false,
+      "rows": [
+        {
+          "tau": 0.01,
+          "b_sigma": 61.37515072693083,
+          "b_nu": 62.67131798618083,
+          "difference": -1.296167259249998,
+          "paper_difference": -1.41
+        },
+        {
+          "tau": 0.001,
+          "b_sigma": 48.54716528563222,
+          "b_nu": 53.40756918250937,
+          "difference": -4.860403896877152,
+          "paper_difference": -4.93
+        },
+        {
+          "tau": 0.0001,
+          "b_sigma": 36.5247729319891,
+          "b_nu": 45.17010067616091,
+          "difference": -8.645327744171809,
+          "paper_difference": -8.69
+        },
+        {
+          "tau": 1e-05,
+          "b_sigma": 25.837934919712666,
+          "b_nu": 38.07780358258191,
+          "difference": -12.239868662869242,
+          "paper_difference": -12.13
+        },
+        {
+          "tau": 1e-06,
+          "b_sigma": 15.678670736281502,
+          "b_nu": 31.664018083640755,
+          "difference": -15.985347347359253,
+          "paper_difference": -15.24
+        }
+      ],
+      "change_last_two_decades": 7.340019603187445,
+      "change_last_one_decade": 3.7454786844900116
+    }
+  ],
+  "taus_used": [
+    0.01,
+    0.001,
+    0.0001,
+    1e-05,
+    1e-06
+  ],
+  "full_configuration": false,
+  "executed_configuration": {
+    "n_space_levels": 1601,
+    "n_time_steps": 600,
+    "n_space_levels_paper": 13001,
+    "n_time_steps_paper": 4000
+  }
+}
